@@ -15,6 +15,7 @@ create table if not exists public.game_state (
     "sub_mode": "verse_reveal",
     "scores": { "daniel": 0, "ruth": 0 },
     "animation": null,
+    "sound_enabled": true,
     "lyrics": { "url": "https://example.com" },
     "active_day": "day-1",
     "verse_reveal": { "revealed_count": 0 }

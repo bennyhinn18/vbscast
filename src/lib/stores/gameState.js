@@ -4,7 +4,7 @@ import { isSupabaseConfigured, supabase } from '$lib/supabaseClient';
 
 /**
  * @typedef {'game' | 'lyrics'} DisplayMode
- * @typedef {'verse_reveal' | 'quiz'} SubMode
+ * @typedef {'verse_reveal' | 'quiz' | 'game_time' | 'skit_time'} SubMode
  * @typedef {'daniel' | 'ruth'} Team
  * @typedef {{ id: string, title: string, verse_reference: string, verse_text: string, theme_color: string }} VbsDay
  * @typedef {{
@@ -12,6 +12,7 @@ import { isSupabaseConfigured, supabase } from '$lib/supabaseClient';
  *   sub_mode: SubMode,
  *   scores: Record<Team, number>,
  *   animation: string | null,
+ *   sound_enabled: boolean,
  *   lyrics: { url: string },
  *   active_day: string,
  *   verse_reveal: { revealed_count: number },
@@ -53,6 +54,7 @@ export const DEFAULT_STATE = {
   sub_mode: 'verse_reveal',
   scores: { daniel: 0, ruth: 0 },
   animation: null,
+  sound_enabled: true,
   lyrics: { url: 'https://example.com' },
   active_day: 'day-1',
   verse_reveal: { revealed_count: 0 },
@@ -242,6 +244,10 @@ export const actions = {
   setMode: (mode) => updateGameState({ mode, animation: 'mode-switch' }, `${mode === 'lyrics' ? 'Lyrics' : 'Game'} mode`),
   /** @param {SubMode} sub_mode */
   setSubMode: (sub_mode) => updateGameState({ sub_mode, animation: 'mode-switch' }, `${sub_mode.replace('_', ' ')} ready`),
+  showVerseReveal: () => updateGameState({ mode: 'game', sub_mode: 'verse_reveal', animation: 'mode-switch' }, 'Verse reveal'),
+  showScoreboard: () => updateGameState({ mode: 'game', sub_mode: 'quiz', animation: 'mode-switch' }, 'Scoreboard'),
+  showGameTime: () => updateGameState({ mode: 'game', sub_mode: 'game_time', animation: 'mode-switch' }, 'Game time'),
+  showSkitTime: () => updateGameState({ mode: 'game', sub_mode: 'skit_time', animation: 'mode-switch' }, 'Skit time'),
   /** @param {Team} team @param {number} delta */
   addScore: (team, delta) =>
     updateGameState((state) => ({
@@ -256,6 +262,8 @@ export const actions = {
     }), `${team} set to ${Math.max(0, Math.floor(score))}`),
   /** @param {string} animation */
   triggerAnimation: (animation) => updateGameState({ animation }, 'Animation sent'),
+  /** @param {boolean} sound_enabled */
+  setSoundEnabled: (sound_enabled) => updateGameState({ sound_enabled }, sound_enabled ? 'Sound on' : 'Sound muted'),
   resetAnimation: () => updateGameState({ animation: null }, ''),
   revealNextWord: () =>
     updateGameState((state) => ({

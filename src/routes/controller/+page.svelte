@@ -4,7 +4,7 @@
 
   /** @typedef {'daniel' | 'ruth'} Team */
   /** @type {Team[]} */
-  const teams = ['daniel', 'ruth'];
+  const teams = ['ruth', 'daniel'];
 
   let lyricsUrl = '';
   let busy = '';
@@ -53,10 +53,20 @@
     scoreInputs = { ...scoreInputs, [team]: input.value };
   }
 
-  /** @param {Team} team */
-  function scoreValue(team) {
-    const score = Number(scoreInputs[team]);
-    return Number.isFinite(score) ? score : 0;
+  /**
+   * @param {Team} team
+   * @param {SubmitEvent} event
+   */
+  async function setScoreFromForm(team, event) {
+    event.preventDefault();
+    const form = /** @type {HTMLFormElement} */ (event.currentTarget);
+    const formData = new FormData(form);
+    const rawScore = String(formData.get('score') ?? scoreInputs[team]);
+    const score = Number(rawScore);
+
+    scoreInputs = { ...scoreInputs, [team]: rawScore };
+    await run(`${team}-set`, () => actions.setScore(team, Number.isFinite(score) ? score : 0));
+    editingScore = '';
   }
 
   /** @param {Team} team */
@@ -95,13 +105,41 @@
     <article class="panel mode-panel">
       <h2>Mode</h2>
       <div class="button-grid two">
-        <button class:active={$gameState.mode === 'game'} disabled={busy !== ''} onclick={() => run('game', () => actions.setMode('game'))}>
+        <button
+          class:active={$gameState.mode === 'game' && !['game_time', 'skit_time'].includes($gameState.sub_mode)}
+          disabled={busy !== ''}
+          onclick={() => run('game', actions.showScoreboard)}
+        >
           Game
         </button>
         <button class:active={$gameState.mode === 'lyrics'} disabled={busy !== ''} onclick={() => run('lyrics', () => actions.setMode('lyrics'))}>
           Lyrics
         </button>
       </div>
+      <button
+        class="wide spotlight-button"
+        class:active={$gameState.mode === 'game' && $gameState.sub_mode === 'game_time'}
+        disabled={busy !== ''}
+        onclick={() => run('game-time', actions.showGameTime)}
+      >
+        Game Time Screen
+      </button>
+      <button
+        class="wide skit-button"
+        class:active={$gameState.mode === 'game' && $gameState.sub_mode === 'skit_time'}
+        disabled={busy !== ''}
+        onclick={() => run('skit-time', actions.showSkitTime)}
+      >
+        Skit Time Screen
+      </button>
+      <button
+        class="wide"
+        class:active={$gameState.mode === 'game' && $gameState.sub_mode === 'quiz'}
+        disabled={busy !== ''}
+        onclick={() => run('scoreboard-screen', actions.showScoreboard)}
+      >
+        Scoreboard Screen
+      </button>
       <label>
         Lyrics app URL
         <input bind:value={lyricsUrl} placeholder="https://lyrics.example.com/live" />
@@ -137,16 +175,14 @@
             <strong>{$gameState.scores?.[team] ?? 0}</strong>
             <form
               class="score-setter"
-              onsubmit={(event) => {
-                event.preventDefault();
-                run(`${team}-set`, () => actions.setScore(team, scoreValue(team)));
-              }}
+              onsubmit={(event) => setScoreFromForm(team, event)}
             >
               <label>
                 <span class="screen-reader-only">Set {team} score</span>
                 <input
                   inputmode="numeric"
                   min="0"
+                  name="score"
                   step="1"
                   type="number"
                   value={scoreInputs[team]}
@@ -173,14 +209,14 @@
         <button
           class:active={$gameState.sub_mode === 'verse_reveal'}
           disabled={busy !== ''}
-          onclick={() => run('verse-on', () => actions.setSubMode('verse_reveal'))}
+          onclick={() => run('verse-on', actions.showVerseReveal)}
         >
           On
         </button>
         <button
           class:active={$gameState.sub_mode !== 'verse_reveal'}
           disabled={busy !== ''}
-          onclick={() => run('verse-off', () => actions.setSubMode('quiz'))}
+          onclick={() => run('verse-off', actions.showScoreboard)}
         >
           Off
         </button>
@@ -198,6 +234,22 @@
 
     <article class="panel animation-panel">
       <h2>Animations</h2>
+      <div class="button-grid two sound-toggle">
+        <button
+          class:active={$gameState.sound_enabled}
+          disabled={busy !== ''}
+          onclick={() => run('sound-on', () => actions.setSoundEnabled(true))}
+        >
+          Sound On
+        </button>
+        <button
+          class:active={!$gameState.sound_enabled}
+          disabled={busy !== ''}
+          onclick={() => run('sound-off', () => actions.setSoundEnabled(false))}
+        >
+          Mute
+        </button>
+      </div>
       <div class="button-grid three">
         <button disabled={busy !== ''} onclick={() => run('confetti', () => actions.triggerAnimation('confetti'))}>Confetti</button>
         <button disabled={busy !== ''} onclick={() => run('flash', () => actions.triggerAnimation('flash'))}>Flash</button>
@@ -361,7 +413,8 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .reveal-toggle {
+  .reveal-toggle,
+  .sound-toggle {
     margin-bottom: 16px;
   }
 
@@ -404,6 +457,20 @@
 
   .wide {
     width: 100%;
+  }
+
+  .spotlight-button {
+    margin-top: 12px;
+    background: #ffc928;
+    color: #102235;
+    box-shadow: 0 7px 0 #102235;
+  }
+
+  .skit-button {
+    margin-top: 12px;
+    background: #24b8ff;
+    color: #102235;
+    box-shadow: 0 7px 0 #102235;
   }
 
   .day-list {
